@@ -17,6 +17,7 @@ import {
   type DealWithRelations,
   type ScrapeBatch,
 } from "@/lib/types";
+import { tagFacetOptions } from "@/lib/tags";
 
 const STAGE_ACCENT: Record<DealStage, string> = {
   to_contact: "bg-muted-foreground/40",
@@ -54,6 +55,12 @@ export function PipelineView({
   const batchOptions: FacetOption[] = useMemo(
     () => batches.map((b) => ({ value: b.id, label: b.name })),
     [batches]
+  );
+  // Le filtre par tags (posé depuis l'onglet Entreprises) cascade ici via
+  // l'entreprise liée : la facette reste visible pour pouvoir le retirer.
+  const tagOptions = useMemo(
+    () => tagFacetOptions(deals.map((d) => d.companies)),
+    [deals]
   );
 
   const snapshot = filters.snapshot();
@@ -151,6 +158,7 @@ export function PipelineView({
         cities={cityOptions}
         categories={categoryOptions}
         batches={batchOptions}
+        tags={tagOptions}
         searchPlaceholder="Rechercher une opportunité, une entreprise…"
       />
 

@@ -11,12 +11,15 @@ import type {
   TaskWithRelations,
 } from "@/lib/types";
 import { contactName } from "@/lib/types";
+import { hasTag } from "@/lib/tags";
 
 export interface FiltersState {
   search: string;
   cities: string[];
   categories: string[];
   tiers: LeadTier[];
+  /** Tags exigés : une fiche doit porter TOUS les tags cochés (ET). */
+  tags: string[];
   batchId: string | null;
   ratingMin: number | null;
   ratingMax: number | null;
@@ -33,6 +36,7 @@ export const EMPTY_FILTERS: FiltersState = {
   cities: [],
   categories: [],
   tiers: [],
+  tags: [],
   batchId: null,
   ratingMin: null,
   ratingMax: null,
@@ -49,6 +53,7 @@ export function isFilterActive(f: FiltersState): boolean {
     f.cities.length > 0 ||
     f.categories.length > 0 ||
     f.tiers.length > 0 ||
+    f.tags.length > 0 ||
     f.batchId !== null ||
     f.ratingMin !== null ||
     f.ratingMax !== null ||
@@ -66,6 +71,7 @@ export function activeFilterCount(f: FiltersState): number {
   if (f.cities.length) n++;
   if (f.categories.length) n++;
   if (f.tiers.length) n++;
+  if (f.tags.length) n++;
   if (f.batchId) n++;
   if (f.ratingMin !== null || f.ratingMax !== null) n++;
   if (f.reviewsMin !== null || f.reviewsMax !== null) n++;
@@ -85,6 +91,7 @@ export function matchesCompanyFacets(c: Company, f: FiltersState): boolean {
   if (f.categories.length && (!c.category || !f.categories.includes(c.category)))
     return false;
   if (f.tiers.length && !f.tiers.includes(c.lead_tier)) return false;
+  if (f.tags.length && !f.tags.every((t) => hasTag(c.tags, t))) return false;
   if (f.batchId && c.batch_id !== f.batchId) return false;
 
   if (f.ratingMin !== null && (c.rating ?? -1) < f.ratingMin) return false;
@@ -170,6 +177,7 @@ export function matchesTask(t: TaskWithRelations, f: FiltersState): boolean {
     f.cities.length ||
     f.categories.length ||
     f.tiers.length ||
+    f.tags.length ||
     f.batchId ||
     f.ratingMin !== null ||
     f.ratingMax !== null ||
@@ -203,6 +211,7 @@ export function filtersToParams(f: FiltersState): URLSearchParams {
   if (f.cities.length) p.set("cities", f.cities.join(","));
   if (f.categories.length) p.set("cats", f.categories.join(","));
   if (f.tiers.length) p.set("tiers", f.tiers.join(","));
+  if (f.tags.length) p.set("tags", f.tags.join(","));
   if (f.batchId) p.set("batch", f.batchId);
   if (f.ratingMin !== null) p.set("rmin", String(f.ratingMin));
   if (f.ratingMax !== null) p.set("rmax", String(f.ratingMax));
@@ -230,6 +239,7 @@ export function paramsToFilters(p: URLSearchParams): FiltersState {
     cities: list("cities"),
     categories: list("cats"),
     tiers: list("tiers") as LeadTier[],
+    tags: list("tags"),
     batchId: p.get("batch"),
     ratingMin: num(p.get("rmin")),
     ratingMax: num(p.get("rmax")),

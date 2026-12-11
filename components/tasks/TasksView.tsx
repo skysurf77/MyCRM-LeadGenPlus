@@ -20,6 +20,7 @@ import type {
   Task,
   TaskWithRelations,
 } from "@/lib/types";
+import { tagFacetOptions } from "@/lib/tags";
 
 const TASK_SELECT = "*, companies(*), contacts(*)";
 
@@ -70,6 +71,12 @@ export function TasksView({
   const batchOptions: FacetOption[] = useMemo(
     () => batches.map((b) => ({ value: b.id, label: b.name })),
     [batches]
+  );
+  // Le filtre par tags (posé depuis l'onglet Entreprises) cascade ici via
+  // l'entreprise liée : la facette reste visible pour pouvoir le retirer.
+  const tagOptions = useMemo(
+    () => tagFacetOptions(tasks.map((t) => t.companies)),
+    [tasks]
   );
 
   const snapshot = filters.snapshot();
@@ -177,6 +184,7 @@ export function TasksView({
         cities={cityOptions}
         categories={categoryOptions}
         batches={batchOptions}
+        tags={tagOptions}
         searchPlaceholder="Rechercher une tâche, une entreprise…"
       />
 

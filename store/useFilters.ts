@@ -18,6 +18,7 @@ interface FiltersStore extends FiltersState {
   toggleTier: (t: LeadTier) => void;
   toggleCity: (c: string) => void;
   toggleCategory: (c: string) => void;
+  toggleTag: (t: string) => void;
   toggleEnrichment: (s: EnrichmentStatus) => void;
   setBatch: (id: string | null) => void;
   setRange: (
@@ -41,6 +42,7 @@ export const useFilters = create<FiltersStore>((set, get) => ({
   toggleTier: (t) => set((s) => ({ tiers: toggle(s.tiers, t) })),
   toggleCity: (c) => set((s) => ({ cities: toggle(s.cities, c) })),
   toggleCategory: (c) => set((s) => ({ categories: toggle(s.categories, c) })),
+  toggleTag: (t) => set((s) => ({ tags: toggle(s.tags, t) })),
   toggleEnrichment: (e) =>
     set((s) => ({ enrichmentStatuses: toggle(s.enrichmentStatuses, e) })),
   setBatch: (id) => set({ batchId: id }),
@@ -58,6 +60,7 @@ export const useFilters = create<FiltersStore>((set, get) => ({
       cities: s.cities,
       categories: s.categories,
       tiers: s.tiers,
+      tags: s.tags,
       batchId: s.batchId,
       ratingMin: s.ratingMin,
       ratingMax: s.ratingMax,

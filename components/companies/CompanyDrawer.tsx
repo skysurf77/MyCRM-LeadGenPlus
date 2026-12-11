@@ -13,6 +13,7 @@ import {
   ExternalLink,
   KanbanSquare,
   Check,
+  TriangleAlert,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -22,9 +23,12 @@ import { CompanyContactsPanel } from "@/components/companies/CompanyContactsPane
 import { CompanyTasksPanel } from "@/components/companies/CompanyTasksPanel";
 import { CompanyAuditPanel } from "@/components/companies/CompanyAuditPanel";
 import { CompanyOutreachPanel } from "@/components/companies/CompanyOutreachPanel";
+import { CompanyTags } from "@/components/companies/CompanyTags";
+import { ScoreBreakdownPanel } from "@/components/companies/ScoreBreakdownPanel";
 import { TaskDrawer } from "@/components/tasks/TaskDrawer";
 import { addDaysISO } from "@/lib/tasks";
 import { computeScore } from "@/lib/scoring";
+import { useDuplicatePhone } from "@/lib/useDuplicatePhone";
 import { formatNumber, formatRating } from "@/lib/utils";
 import {
   DEAL_STAGE_LABELS,
@@ -39,13 +43,6 @@ import {
 } from "@/lib/types";
 
 const LIFECYCLE_OPTIONS = Object.keys(LIFECYCLE_LABELS) as LifecycleStatus[];
-
-const BREAKDOWN_LABELS: Record<string, string> = {
-  rating: "Note Google",
-  reviews: "Nombre d'avis",
-  web_presence: "Présence web",
-  category: "Catégorie",
-};
 
 export function CompanyDrawer({
   company,
@@ -80,6 +77,14 @@ export function CompanyDrawer({
   const [taskDrawerOpen, setTaskDrawerOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [profiles, setProfiles] = useState<{ id: string; label: string }[]>([]);
+
+  // Avertissement léger si le numéro SAISI existe déjà sur une autre fiche
+  // (le numéro d'origine est déjà signalé par le tag « Téléphone partagé »).
+  const phoneDuplicates = useDuplicatePhone(
+    phone,
+    company?.id ?? null,
+    open && phone !== (company?.phone ?? "")
+  );
 
   useEffect(() => {
     if (company) {
@@ -230,34 +235,41 @@ export function CompanyDrawer({
     website !== (company.website ?? "") ||
     phone !== (company.phone ?? "");
 
+  const engineScored = company.score_source === "engine";
+
   async function save() {
     if (!company) return;
     setSaving(true);
-    // Re-score si des champs qui influencent le score ont changé.
-    const rescored = computeScore({
-      rating: company.rating,
-      reviews_count: company.reviews_count,
-      website,
-      phone,
-      category: company.category,
-    });
-    try {
-      await onUpdate(company.id, {
-        lifecycle_status: lifecycle,
-        notes,
-        website: website || null,
-        phone: phone || null,
-        lead_score: rescored.lead_score,
-        lead_tier: rescored.lead_tier,
-        score_breakdown: rescored.score_breakdown,
+    const patch: Partial<Company> = {
+      lifecycle_status: lifecycle,
+      notes,
+      website: website || null,
+      phone: phone || null,
+    };
+    // Le score n'est recalculé que s'il vient du barème maison ET qu'un champ
+    // qui l'influence (site, téléphone) a changé. Un score fourni par
+    // LeadGenEngine n'est jamais écrasé par une modification manuelle.
+    const webChanged =
+      website !== (company.website ?? "") || phone !== (company.phone ?? "");
+    if (!engineScored && webChanged) {
+      const rescored = computeScore({
+        rating: company.rating,
+        reviews_count: company.reviews_count,
+        website,
+        phone,
+        category: company.category,
       });
+      patch.lead_score = rescored.lead_score;
+      patch.lead_tier = rescored.lead_tier;
+      patch.score_breakdown = rescored.score_breakdown;
+    }
+    try {
+      await onUpdate(company.id, patch);
       onClose();
     } finally {
       setSaving(false);
     }
   }
-
-  const breakdown = company.score_breakdown;
 
   return (
     <>
@@ -282,6 +294,7 @@ export function CompanyDrawer({
                   {company.postal_code} {company.city}
                 </div>
               )}
+              <CompanyTags tags={company.tags} />
             </div>
             <Dialog.Close asChild>
               <Button variant="ghost" size="icon">
@@ -316,46 +329,8 @@ export function CompanyDrawer({
               )}
             </div>
 
-            {/* Détail du score */}
-            {(breakdown || company.score_breakdown_text) && (
-              <section>
-                <h3 className="mb-2 text-sm font-semibold">Détail du score</h3>
-                {company.score_breakdown_text && (
-                  <p className="mb-3 rounded-md border bg-surface p-2 text-xs text-muted-foreground">
-                    {company.score_breakdown_text}
-                  </p>
-                )}
-                <div className="space-y-2">
-                  {breakdown &&
-                    (["rating", "reviews", "web_presence", "category"] as const).map((k) => {
-                    const comp = (breakdown as any)[k];
-                    if (!comp) return null;
-                    const pct = comp.weight ? (comp.points / comp.weight) * 100 : 0;
-                    return (
-                      <div key={k}>
-                        <div className="mb-0.5 flex justify-between text-xs">
-                          <span className="text-muted-foreground">{BREAKDOWN_LABELS[k]}</span>
-                          <span className="tabular-nums">
-                            {comp.points} / {comp.weight}
-                          </span>
-                        </div>
-                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                          <div
-                            className="h-full rounded-full bg-brand"
-                            style={{ width: `${Math.max(0, Math.min(100, pct))}%` }}
-                          />
-                        </div>
-                      </div>
-                    );
-                  })}
-                  {breakdown?.disqualified && (
-                    <p className="pt-1 text-xs text-tier-d">
-                      ⚠ Disqualifié : aucune présence web (site/téléphone).
-                    </p>
-                  )}
-                </div>
-              </section>
-            )}
+            {/* Détail du score (barres dynamiques : moteur ou barème maison) */}
+            <ScoreBreakdownPanel company={company} />
 
             {/* Audit Google & benchmark local (données LeadGenEngine) */}
             <CompanyAuditPanel company={company} />
@@ -473,6 +448,22 @@ export function CompanyDrawer({
                     className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   />
                 </Field>
+                {phoneDuplicates.length > 0 && (
+                  <p className="-mt-2 flex items-start gap-1 text-xs text-amber-700">
+                    <TriangleAlert className="mt-0.5 h-3 w-3 shrink-0" />
+                    <span>
+                      Numéro déjà présent sur :{" "}
+                      {phoneDuplicates
+                        .map((d) => (d.city ? `${d.name} (${d.city})` : d.name))
+                        .join(", ")}
+                    </span>
+                  </p>
+                )}
+                {engineScored && (
+                  <p className="-mt-1 text-xs text-muted-foreground">
+                    Score fourni par LeadGenEngine : non recalculé à l&apos;enregistrement.
+                  </p>
+                )}
               </div>
 
               <Field label="Notes">

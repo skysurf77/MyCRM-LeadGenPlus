@@ -119,6 +119,37 @@ def normalize(rows: list[dict], cfg: dict) -> tuple[list[dict], list[str]]:
     return valid, errors
 
 
+def protect_engine_scores(client: Any, valid: list[dict], chunk: int = 100) -> int:
+    """Une fiche déjà scorée par LeadGenEngine (score_source = 'engine') garde
+    son score : le barème maison ne l'écrase jamais lors d'un ré-import.
+    Aligné sur app/api/import/route.ts. Renvoie le nombre de fiches protégées."""
+    place_ids = [v["google_place_id"] for v in valid if v.get("google_place_id")]
+    existing: dict[str, dict] = {}
+    for i in range(0, len(place_ids), chunk):
+        part = place_ids[i:i + chunk]
+        quoted = ",".join('"' + p.replace('"', '\\"') + '"' for p in part)
+        rows = client.select(
+            "companies",
+            select="google_place_id,score_source,lead_score,lead_tier,score_breakdown",
+            google_place_id=f"in.({quoted})",
+        )
+        for r in rows:
+            existing[r["google_place_id"]] = r
+
+    protected = 0
+    for v in valid:
+        prev = existing.get(v.get("google_place_id") or "")
+        if prev and prev.get("score_source") == "engine":
+            v["lead_score"] = prev["lead_score"]
+            v["lead_tier"] = prev["lead_tier"]
+            v["score_breakdown"] = prev["score_breakdown"]
+            v["score_source"] = "engine"
+            protected += 1
+        else:
+            v["score_source"] = "crm"
+    return protected
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Import de leads vers Supabase")
     parser.add_argument("file", help="Fichier CSV ou JSON")
@@ -165,6 +196,10 @@ def main() -> int:
 
     for v in valid:
         v["batch_id"] = batch_id
+
+    protected = protect_engine_scores(client, valid)
+    if protected:
+        print(f"Score LeadGenEngine conservé sur {protected} fiche(s) déjà en base.")
 
     client.upsert("companies", valid, on_conflict="google_place_id")
     print(f"\nImport terminé — campagne « {batch_name} » ({len(valid)} entreprises).")

@@ -84,3 +84,11 @@ class SupabaseClient:
     def select(self, table: str, select: str = "*", **filters) -> list:
         params = {"select": select, **filters}
         return self._request("GET", table, params=params) or []
+
+    def delete(self, table: str, **filters) -> list:
+        """Supprime les lignes filtrées (filtres PostgREST obligatoires, ex.
+        google_place_id="like.test_*"). Refuse un appel sans filtre."""
+        if not filters:
+            raise SupabaseError("delete() sans filtre refusé.")
+        return self._request("DELETE", table, params=filters,
+                             prefer="return=representation") or []

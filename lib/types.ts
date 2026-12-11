@@ -1,8 +1,12 @@
 // Types partagés du domaine CRM. Alignés sur le schéma supabase/migrations/.
 
 import type { LeadTier, ScoreBreakdown } from "@/lib/scoring";
+import type { ScoreBar, StoredScoreBreakdown } from "@/lib/scoreBreakdown";
 
-export type { LeadTier, ScoreBreakdown };
+export type { LeadTier, ScoreBreakdown, ScoreBar, StoredScoreBreakdown };
+
+/** Provenance du score : barème maison (`crm`) ou LeadGenEngine (`engine`). */
+export type ScoreSource = "crm" | "engine";
 
 export type LifecycleStatus = "nouveau" | "qualifie" | "en_cours" | "client" | "rejete";
 export type EnrichmentStatus = "a_enrichir" | "en_cours" | "enrichi" | "echec";
@@ -41,6 +45,10 @@ export interface ScrapeBatch {
   category: string | null;
   rows_count: number;
   imported_at: string;
+  /** Profil à l'origine du lot (`owner_id` du payload LeadGenEngine). */
+  imported_by: string | null;
+  /** Origine du lot (0005) : {"trigger": "manual" | "client_form" | "scheduled", …}. */
+  metadata: Record<string, unknown> | null;
 }
 
 export interface Company {
@@ -58,7 +66,9 @@ export interface Company {
   reviews_count: number | null;
   lead_score: number;
   lead_tier: LeadTier;
-  score_breakdown: ScoreBreakdown | null;
+  /** Format générique [{label, score, max}] (LeadGenEngine) ou objet hérité
+   *  du barème maison. Lire via `toScoreBars()` (lib/scoreBreakdown.ts). */
+  score_breakdown: StoredScoreBreakdown | null;
   lifecycle_status: LifecycleStatus;
   owner_id: string | null;
   batch_id: string | null;
@@ -93,6 +103,13 @@ export interface Company {
   // Traçabilité
   source: string | null;
   scraped_at: string | null;
+
+  // --- Pilotage par LeadGenEngine (0005) ---
+  /** Tags génériques décidés par le moteur. Jamais null (défaut `{}`). */
+  tags: string[];
+  /** Calculé par trigger depuis `phone` : ne jamais l'écrire. */
+  phone_normalized: string | null;
+  score_source: ScoreSource;
 
   // Jointures optionnelles
   scrape_batches?: { name: string } | null;

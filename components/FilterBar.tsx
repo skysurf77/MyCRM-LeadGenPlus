@@ -19,12 +19,15 @@ export function FilterBar({
   cities,
   categories,
   batches,
+  tags = [],
   extra,
   searchPlaceholder = "Rechercher une entreprise, ville…",
 }: {
   cities: FacetOption[];
   categories: FacetOption[];
   batches: FacetOption[];
+  /** Tags génériques (LeadGenEngine). Filtre en ET : tous les tags cochés. */
+  tags?: FacetOption[];
   /** Filtres propres à un onglet (ex. statut d'enrichissement sur Contacts). */
   extra?: React.ReactNode;
   searchPlaceholder?: string;
@@ -79,6 +82,14 @@ export function FilterBar({
         selected={f.batchId ? [f.batchId] : []}
         onToggle={(v) => f.setBatch(f.batchId === v ? null : v)}
       />
+      {(tags.length > 0 || f.tags.length > 0) && (
+        <FacetFilter
+          label="Tags"
+          options={withSelected(tags, f.tags)}
+          selected={f.tags}
+          onToggle={f.toggleTag}
+        />
+      )}
 
       <RangeFilter
         label="Note"
@@ -120,4 +131,14 @@ export function FilterBar({
       )}
     </div>
   );
+}
+
+/** Un tag coché (ex. via un lien partagé) reste visible et décochable même
+ *  s'il n'apparaît dans aucune fiche chargée. */
+function withSelected(options: FacetOption[], selected: string[]): FacetOption[] {
+  const known = new Set(options.map((o) => o.value));
+  const missing = selected
+    .filter((v) => !known.has(v))
+    .map((v) => ({ value: v, label: v, count: 0 }));
+  return [...options, ...missing];
 }

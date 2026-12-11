@@ -45,6 +45,10 @@ Dans le **SQL Editor** de Supabase, exécuter dans l'ordre :
 4. `supabase/seed_phase2.sql` (23 contacts + 12 opportunités de démo)
 5. `supabase/migrations/0003_phase3.sql` (types de tâche, priorité, clôture auto)
 6. `supabase/seed_phase3.sql` (16 tâches de démo, échéances relatives à aujourd'hui)
+7. `supabase/migrations/0004_leadgen_schema.sql` (champs d'ingestion LeadGenEngine)
+8. `supabase/migrations/0005_engine_driven.sql` (tags, provenance du score,
+   téléphone normalisé par trigger, métadonnées de campagne) — à exécuter
+   **avant** de déployer le code qui l'utilise
 
 > Tous les scripts sont **idempotents** : les rejouer ne crée pas de doublon.
 > Si la base tourne déjà avec une phase précédente, n'exécutez que les étapes manquantes.
@@ -134,7 +138,19 @@ curl -s -D - -o /dev/null https://<domaine>/login | grep -i "content-security-po
 Puis, dans le navigateur : connexion, les 5 onglets, et une fiche entreprise
 ouverte dans le drawer.
 
-### 4.6 Limites connues en serverless
+### 4.6 Tests avant chaque déploiement
+```bash
+npm run typecheck   # types
+npm test            # tests unitaires (validation, fusion, anti-doublons…)
+npm run build       # build de production
+# Bout en bout, serveur lancé (npm run dev) et migrations à jour :
+python tools/test_leads_import.py --base-url http://localhost:3000
+```
+Ordre de mise en production d'une évolution de schéma : **migration SQL
+d'abord** (les migrations sont rétrocompatibles avec l'ancien code), puis
+déploiement du code, puis contrôles du § 4.5.
+
+### 4.7 Limites connues en serverless
 Les rate limits des routes `/api/import` et `/api/leads/import` sont **en
 mémoire du processus**. Sur Vercel, chaque instance a son propre compteur et
 une instance froide repart de zéro : la protection reste utile contre une
@@ -159,6 +175,9 @@ python tools/generate_seed_phase3_sql.py
 # Importer un fichier de leads (dry-run = sans écriture)
 python tools/import_leads.py chemin/fichier.csv --dry-run
 python tools/import_leads.py chemin/fichier.csv --batch-name "Resto Lyon"
+
+# Test d'intégration de l'API LeadGenEngine (données de test nettoyées à la fin)
+python tools/test_leads_import.py --base-url http://localhost:3000
 ```
 
 ## Structure

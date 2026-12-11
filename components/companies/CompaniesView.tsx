@@ -5,6 +5,7 @@ import { Upload, Building2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useFilters, useFilterUrlSync } from "@/store/useFilters";
 import { matchesCompany } from "@/lib/filters";
+import { tagFacetOptions } from "@/lib/tags";
 import { Button } from "@/components/ui/button";
 import { FilterBar } from "@/components/FilterBar";
 import { CompaniesTable } from "@/components/companies/CompaniesTable";
@@ -44,6 +45,7 @@ export function CompaniesView({
     () => batches.map((b) => ({ value: b.id, label: b.name })),
     [batches]
   );
+  const tagOptions = useMemo(() => tagFacetOptions(companies), [companies]);
 
   const snapshot = filters.snapshot();
   const filtered = useMemo(
@@ -71,10 +73,21 @@ export function CompaniesView({
     // Mise à jour optimiste
     setCompanies((prev) => prev.map((c) => (c.id === id ? { ...c, ...patch } : c)));
     const { scrape_batches, ...dbPatch } = patch as any;
-    const { error } = await supabase.from("companies").update(dbPatch).eq("id", id);
+    const { data, error } = await supabase
+      .from("companies")
+      .update(dbPatch)
+      .eq("id", id)
+      .select(COMPANY_SELECT)
+      .single();
     if (error) {
       // Rollback par rechargement en cas d'échec
       await refetch();
+      return;
+    }
+    // La ligne relue porte les valeurs calculées en base (ex. phone_normalized
+    // posé par le trigger de 0005), que l'état optimiste ne connaît pas.
+    if (data) {
+      setCompanies((prev) => prev.map((c) => (c.id === id ? (data as Company) : c)));
     }
   }
 
@@ -104,7 +117,12 @@ export function CompaniesView({
         </Button>
       </div>
 
-      <FilterBar cities={cityOptions} categories={categoryOptions} batches={batchOptions} />
+      <FilterBar
+        cities={cityOptions}
+        categories={categoryOptions}
+        batches={batchOptions}
+        tags={tagOptions}
+      />
 
       {filtered.length === 0 ? (
         <EmptyState hasData={companies.length > 0} onImport={() => setImportOpen(true)} />

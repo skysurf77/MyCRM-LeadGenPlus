@@ -178,18 +178,37 @@ export async function POST(request: NextRequest) {
   // 6. Écriture (service role, hors RLS) — mais auth déjà vérifiée ci-dessus
   const admin = createAdminClient();
 
-  // Détermine inserts vs updates pour le rapport
+  // Détermine inserts vs updates pour le rapport, et repère les fiches dont
+  // le score vient de LeadGenEngine. Lecture par paquets : 20 000 place_id
+  // dans une seule URL dépasseraient la longueur admise en amont de PostgREST.
   const placeIds = valid.map((v) => v.google_place_id).filter(Boolean) as string[];
-  let existing = new Set<string>();
-  if (placeIds.length > 0) {
-    const { data: ex } = await admin
+  const existing = new Map<string, any>();
+  for (let i = 0; i < placeIds.length; i += 100) {
+    const { data: ex, error: exErr } = await admin
       .from("companies")
-      .select("google_place_id")
-      .in("google_place_id", placeIds);
-    existing = new Set((ex ?? []).map((r: any) => r.google_place_id));
+      .select("google_place_id, score_source, lead_score, lead_tier, score_breakdown")
+      .in("google_place_id", placeIds.slice(i, i + 100));
+    if (exErr) {
+      return NextResponse.json({ error: `Erreur de lecture : ${exErr.message}` }, { status: 500 });
+    }
+    for (const r of ex ?? []) existing.set(r.google_place_id, r);
   }
   const updated = valid.filter((v) => v.google_place_id && existing.has(v.google_place_id)).length;
   const inserted = valid.length - updated;
+
+  // Protection du score : une fiche scorée par LeadGenEngine garde son score,
+  // jamais remplacé par le barème maison lors d'un ré-import de fichier.
+  for (const v of valid) {
+    const prev = v.google_place_id ? existing.get(v.google_place_id) : null;
+    if (prev?.score_source === "engine") {
+      v.lead_score = prev.lead_score;
+      v.lead_tier = prev.lead_tier;
+      v.score_breakdown = prev.score_breakdown;
+      v.score_source = "engine";
+    } else {
+      v.score_source = "crm";
+    }
+  }
 
   // Crée la campagne
   const batchName = parsed.batchName?.trim() || `Import ${new Date().toLocaleString("fr-FR")}`;

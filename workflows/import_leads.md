@@ -35,6 +35,8 @@ automatiquement — voir `ALIASES` dans `app/api/import/route.ts` et
 - Base : upsert `on_conflict = google_place_id`. Un ré-import **met à jour** la fiche
   (données rafraîchies + score recalculé) **sans écraser** le travail commercial
   (statut, notes, propriétaire ne sont pas dans le payload d'import).
+- Une fiche dont le score vient de LeadGenEngine (`score_source = 'engine'`)
+  **garde ce score** : le barème maison ne l'écrase jamais lors d'un ré-import.
 
 ## Procédure (CLI)
 ```bash
@@ -54,39 +56,135 @@ python tools/import_leads.py .tmp/leads.csv --batch-name "Restaurants Lyon — N
 
 `POST /api/leads/import` — ingestion du modèle complet de prospection Google
 Business Profile (audit des avis, benchmark local, angle de vente, accroche IA).
-Schéma créé par `supabase/migrations/0004_leadgen_schema.sql`.
+Schéma : `supabase/migrations/0004_leadgen_schema.sql` puis
+`0005_engine_driven.sql` (tags, provenance du score, téléphone normalisé,
+métadonnées de campagne).
+
+Le CRM est un **réceptacle générique** : c'est LeadGenEngine qui décide du
+barème, des libellés de critères, des tags et des campagnes. Aucune règle propre
+à un client n'est codée dans le CRM.
+
+**Code** : la route (`app/api/leads/import/route.ts`) n'est qu'une orchestration.
+La validation est dans `lib/leads/schema.ts`, le rapprochement et la fusion dans
+`lib/leads/plan.ts` (logique pure, testée par `npm test`).
 
 **Authentification** : header `x-api-key`, comparé à `LEADGEN_API_KEY` en temps
-constant. Pas de session utilisateur (le middleware exclut déjà `/api`).
+constant. Pas de session utilisateur (le proxy exclut déjà `/api`).
 Si `LEADGEN_API_KEY` n'est pas défini côté serveur, la route répond **503** —
 jamais « on laisse passer ».
 
-**Entrée** : un tableau JSON racine, ou `{ "leads": [...] }`. Chaque élément est
-`{ company: {...}, contact?: {...} }`. Dans `company`, seuls `place_id` et `name`
-sont requis. Plafond : **500 leads par requête**, rate limit réglé par
-`LEADGEN_RATE_LIMIT_MAX` / `LEADGEN_RATE_LIMIT_WINDOW_SECONDS`.
+**Entrée** : un tableau JSON racine (ancien format, toujours accepté), ou :
 
-**Sortie** : `{ inserted, updated, errors, skipped, contacts_inserted,
-contacts_updated, batchName }`.
+```jsonc
+{
+  "campaign_name": "Coiffeurs Lyon — déc. 2026",   // optionnel
+  "owner_id": "uuid d'un profil du CRM",            // optionnel, création seulement
+  "metadata": { "trigger": "manual", "query": "coiffeur", "location": "Lyon" }, // optionnel
+  "leads": [{
+    "company": {
+      "place_id": "…", "name": "…",                 // seuls champs obligatoires
+      "tags": ["Sponsorisé", "Planity"],
+      "lead_score": 72, "lead_tier": "B",
+      "score_breakdown": [{ "label": "Avis négatifs", "score": 18, "max": 25 }],
+      "…": "champs 0004 : siren, reviews_last_90_days, ai_icebreaker, etc."
+    },
+    "contact": { "first_name": "…", "email": "…" }  // optionnel
+  }]
+}
+```
+
+Plafond : **500 leads par requête**, rate limit réglé par
+`LEADGEN_RATE_LIMIT_MAX` / `LEADGEN_RATE_LIMIT_WINDOW_SECONDS`.
+`metadata.trigger` vaut `manual`, `client_form` ou `scheduled` ; les autres clés
+sont libres (10 Ko max).
+
+**Sortie** : `{ inserted, updated, merged_by_phone, shared_phone, skipped,
+errors, warnings, contacts_inserted, contacts_updated, batchName, campaign_id,
+campaign_reused }`. `skipped` = nombre de leads **rejetés** (sans `place_id` ou
+`name` exploitable) ; `warnings` = champs ignorés ou tronqués, fusions,
+remplacements de `place_id` (200 au plus).
+
+### Validation : tolérante champ par champ
+- Seuls `place_id` et `name` peuvent faire rejeter un lead. **Un lead rejeté
+  n'empêche jamais les autres** d'être importés (réponse 200 avec `errors`).
+- Un champ d'enrichissement **invalide est ignoré** (il devient `null`, donc la
+  valeur en base est conservée) et signalé dans `warnings`. Exemples :
+  date relative (« il y a 2 semaines »), SIREN de mauvaise longueur, taux > 100.
+- `""` vaut **absent**. Nombres en chaîne acceptés (`"4,3"`, `"85,7 %"`),
+  entiers arrondis. Booléens : `true/false`, `"true"/"false"`, `1/0`, `"oui"/"non"`.
+- Dates : `YYYY-MM-DD` ou date-heure ISO (la date écrite est conservée telle quelle).
+- SIREN / SIRET : nombre ou chaîne formatée (« 552 081 317 »), 9 / 14 chiffres.
+- `opening_hours` : objet `{ jour: horaires }` ou tableau Apify `[{ day, hours }]`.
+- `local_competitor_benchmark` : les clés inconnues sont **conservées**.
+- Textes trop longs (5 000 caractères pour les textes d'outreach) : **tronqués**.
 
 ### Règles de fusion (à connaître avant de brancher le moteur)
-- La **déduplication reste sur `companies.google_place_id`** : le payload envoie
-  `place_id`, la route le mappe. Aucune seconde colonne d'identifiant Google.
 - **Fusion non destructive** : un champ absent ou `null` dans le payload *conserve*
   la valeur déjà en base. Un ré-scraping partiel n'efface donc jamais un SIREN ou
   un benchmark déjà connu. `lifecycle_status`, `notes` et `owner_id` ne sont
-  jamais touchés — le travail commercial est intouchable.
-- **Scoring** : si le payload fournit `lead_score` **et** `lead_tier`, ils sont
-  retenus tels quels ; sinon le CRM recalcule avec le barème maison
-  (`tools/scoring_config.json`). Le détail jsonb `score_breakdown` n'est écrit que
-  dans le second cas, pour ne jamais afficher de barres incohérentes avec un
-  score externe. L'explication textuelle du moteur va dans `score_breakdown_text`.
+  jamais touchés sur une fiche existante — le travail commercial est intouchable.
+- **Tags** : union sans doublon (insensible à la casse, la casse déjà en base
+  gagne). Jamais retirés par un import ; `null` ou absent = inchangés.
+- **Scoring** (`companies.score_source`) :
+  - `lead_score` **et** `lead_tier` fournis → score du moteur, `score_source =
+    'engine'`. Les barres `score_breakdown` du moteur sont stockées telles quelles ;
+    sans barres, les précédentes ne sont gardées que si elles venaient du moteur
+    pour le **même** score.
+  - Rien de fourni sur une fiche déjà `engine` (ex. enrichissement Passe 2) → le
+    score du moteur est **conservé**, jamais remplacé par le barème maison.
+  - Rien de fourni sur une fiche `crm` ou nouvelle → le CRM recalcule avec
+    `tools/scoring_config.json`.
+  - `score_breakdown` sans score/tier → ignoré (avertissement) : jamais de barres
+    incohérentes avec le score affiché.
+  - Le bouton « Enregistrer » de la fiche, l'import par la modale et
+    `tools/import_leads.py` **ne recalculent jamais** une fiche `engine`.
+- **Campagne** : `campaign_name`, sinon `LeadGenEngine — JJ/MM/AAAA` (heure de
+  Paris). Une campagne existante de même nom est **réutilisée** (la plus récente)
+  et ses `metadata` sont fusionnées (clés entrantes prioritaires). `rows_count` est
+  recompté après chaque appel. `owner_id` → `scrape_batches.imported_by`, à la
+  création seulement. Pas d'index unique sur le nom : deux appels **simultanés**
+  avec un nom nouveau pourraient créer deux campagnes (sans gravité avec un
+  moteur unique).
+- `batch_id` n'est posé que sur les fiches qui n'en ont pas : l'attribution de
+  campagne d'origine est préservée lors des relances de scraping.
+- `owner_id` : doit correspondre à un profil existant, sinon il est ignoré
+  (avertissement) — la clé étrangère ferait sinon échouer tout le lot.
+
+### Anti-doublons
+1. **Dans le lot** : deux leads de même `place_id` sont **fusionnés** (le plus
+   récent l'emporte champ par champ quand il apporte une valeur).
+2. **Par `google_place_id`** (index unique depuis 0001) : mise à jour.
+3. **Sinon par `phone_normalized`** (E.164, calculé par trigger, index NON unique) :
+   - fiche du **même établissement** (même code postal + nom proche) → fusion,
+     le `place_id` lui est associé (remplacé s'il était différent, avec avertissement) ;
+   - sinon fiche **sans `place_id`** → fusion, sauf si les deux codes postaux sont
+     connus et **différents** (standard partagé d'un réseau) ;
+   - une fiche déjà rattachée par un autre lead du lot n'est jamais réclamée deux
+     fois (Postgres refuserait l'upsert entier).
+4. Sinon : nouvelle fiche.
+5. Dès que deux fiches **distinctes** ont le même numéro normalisé, toutes reçoivent
+   le tag **« Téléphone partagé »** (fiches du lot et fiches existantes).
+
+Écriture : `upsert(..., { onConflict: "id" })` pour les fiches existantes (sans
+`owner_id`, `lifecycle_status`, `notes`), puis `insert` des nouvelles.
+
+**Téléphone normalisé** : `public.normalize_phone_e164()` (SQL, trigger) et
+`normalizePhone()` (`lib/phone.ts`, recherche) sont des **copies conformes**,
+vérifiées sur les mêmes cas (`lib/__fixtures__/phones.json`). Toute
+modification se fait des deux côtés. Pays par défaut : France. Les numéros des
+DOM sont normalisés en `+33…` (cohérent pour le dédoublonnage, pas un E.164
+composable).
+
 - **Contacts** : dédup sur `(company_id, email)` puis repli sur le nom, e-mails
   normalisés en minuscules. La route fait un **select puis update/insert**, et non
-  un upsert (voir la leçon 42P10 ci-dessous). Un contact sans e-mail n'est inséré
-  que s'il n'existe pas déjà une personne du même nom sur la fiche.
-- `batch_id` n'est posé que sur les **nouvelles** fiches : l'attribution de
-  campagne d'origine est préservée lors des relances de scraping.
+  un upsert (voir la leçon 42P10 ci-dessous). Fusion non destructive : un champ
+  absent ne remet plus à `null` le titre, le LinkedIn ou le statut de décideur.
+
+### Tests
+- `npm test` : validation, fusion, anti-doublons, téléphones, tags, barres de score.
+- `python tools/test_leads_import.py [--base-url …]` : bout en bout contre un
+  serveur lancé (données préfixées `test_lge_` / `TEST_LGE`, supprimées à la fin).
+  Prérequis : 0005 exécutée, `LEADGEN_API_KEY` du serveur dans `.env.local`.
 
 ## Leçons apprises
 - Toujours lancer `--dry-run` sur un nouveau format de scraper pour vérifier le
@@ -123,6 +221,17 @@ contacts_updated, batchName }`.
     -H "Content-Type: application/json" -H "Prefer: resolution=merge-duplicates" \
     --data '{"company_id":"00000000-0000-4000-8000-000000000000","email":"x@y.invalid"}'
   ```
+- **`z.coerce.number()` transforme `""` en `0`** (car `Number("") === 0`) et
+  **`z.coerce.boolean()` transforme `"false"` en `true`** (`Boolean("false")`).
+  Sur un import, c'est une fausse donnée silencieuse. Les champs sont désormais
+  convertis par des fonctions explicites (`lib/leads/schema.ts`).
+- **Une chaîne libre écrite dans une colonne `date` fait échouer l'upsert du lot
+  entier** (« il y a 2 semaines » → erreur 22007 → 500, 500 leads perdus). Toujours
+  valider le format côté route et ignorer le champ invalide plutôt que le lot.
+- **`keep()` ne protège que de `null`/`undefined`** : un `""` passait la validation
+  et écrasait la valeur en base. `""` est maintenant ramené à `null` avant la fusion.
+- **`.in()` sur 500 identifiants** met ~15 Ko dans l'URL de la requête PostgREST :
+  lecture découpée en paquets de 100.
 - **Toujours renvoyer le message d'erreur Postgres dans `errors`.** La première
   version rapportait un « Contact non enregistré » générique : impossible de
   diagnostiquer. Cette route est machine-to-machine et authentifiée par clé, le
