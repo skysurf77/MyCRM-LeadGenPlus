@@ -12,6 +12,7 @@ import { useMemo, useState } from "react";
 import { ArrowUpDown, Star, Globe } from "lucide-react";
 import { TierBadge } from "@/components/TierBadge";
 import { formatNumber, formatRating } from "@/lib/utils";
+import { displayCampaignName } from "@/lib/display";
 import { LIFECYCLE_LABELS, type Company, type LifecycleStatus } from "@/lib/types";
 
 const LIFECYCLE_OPTIONS = Object.keys(LIFECYCLE_LABELS) as LifecycleStatus[];
@@ -103,7 +104,7 @@ export function CompaniesTable({
         enableSorting: false,
         cell: ({ row }) => (
           <span className="text-xs text-muted-foreground">
-            {row.original.scrape_batches?.name ?? "—"}
+            {displayCampaignName(row.original.scrape_batches?.name) ?? "—"}
           </span>
         ),
       },

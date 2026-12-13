@@ -13,6 +13,7 @@ import { CompanyDrawer } from "@/components/companies/CompanyDrawer";
 import { ImportModal } from "@/components/companies/ImportModal";
 import type { FacetOption } from "@/components/FacetFilter";
 import type { Company, LeadTier, ScrapeBatch } from "@/lib/types";
+import { displayCampaignName } from "@/lib/display";
 
 const COMPANY_SELECT = "*, scrape_batches(name)";
 const TIER_ORDER: LeadTier[] = ["A", "B", "C", "D"];
@@ -42,7 +43,7 @@ export function CompaniesView({
   const cityOptions = useMemo(() => facet(companies, (c) => c.city), [companies]);
   const categoryOptions = useMemo(() => facet(companies, (c) => c.category), [companies]);
   const batchOptions: FacetOption[] = useMemo(
-    () => batches.map((b) => ({ value: b.id, label: b.name })),
+    () => batches.map((b) => ({ value: b.id, label: displayCampaignName(b.name) })),
     [batches]
   );
   const tagOptions = useMemo(() => tagFacetOptions(companies), [companies]);

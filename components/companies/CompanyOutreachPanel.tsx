@@ -2,6 +2,35 @@
 
 import { Clock, Compass, MessageSquareWarning, PhoneCall, Sparkles } from "lucide-react";
 import type { Company } from "@/lib/types";
+import { parseRecommendedAngle, splitCompetitor } from "@/lib/display";
+
+/** Angle recommandé en paragraphes aérés : constat, « Objectif : » (concurrent
+ *  visé en rouge doux), « Plan B : ». Sans libellé reconnu, le texte brut est
+ *  affiché tel quel. La donnée en base n'est jamais modifiée. */
+function RecommendedAngle({ text }: { text: string }) {
+  const { lead, objective, planB } = parseRecommendedAngle(text);
+  const goal = objective ? splitCompetitor(objective.body) : null;
+
+  return (
+    <div className="space-y-2 text-sm">
+      {lead && <p>{lead}</p>}
+      {objective && goal && (
+        <p>
+          <strong className="font-semibold">{objective.label}</strong> {goal.before}
+          {goal.competitor && (
+            <span className="font-medium text-red-700 dark:text-red-400">{goal.competitor}</span>
+          )}
+          {goal.after}
+        </p>
+      )}
+      {planB && (
+        <p>
+          <strong className="font-semibold">{planB.label}</strong> {planB.body}
+        </p>
+      )}
+    </div>
+  );
+}
 
 function formatDate(value: string | null): string | null {
   if (!value) return null;
@@ -38,7 +67,7 @@ export function CompanyOutreachPanel({ company }: { company: Company }) {
               <Compass className="h-3.5 w-3.5 text-brand" />
               Angle recommandé
             </p>
-            <p className="text-sm">{company.recommended_angle}</p>
+            <RecommendedAngle text={company.recommended_angle} />
           </div>
         )}
 

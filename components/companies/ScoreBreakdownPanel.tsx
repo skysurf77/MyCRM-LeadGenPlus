@@ -16,7 +16,7 @@ export function ScoreBreakdownPanel({ company }: { company: Company }) {
       <div className="mb-2 flex items-baseline justify-between gap-2">
         <h3 className="text-sm font-semibold">Détail du score</h3>
         <span className="text-[11px] text-muted-foreground">
-          {company.score_source === "engine" ? "Barème LeadGenEngine" : "Barème CRM"}
+          {company.score_source === "engine" ? "Barème LeadGenPlus" : "Barème CRM"}
         </span>
       </div>
       {company.score_breakdown_text && (

@@ -9,6 +9,7 @@ import {
   Building2,
 } from "lucide-react";
 import { formatNumber, formatRating } from "@/lib/utils";
+import { displaySource } from "@/lib/display";
 import type { Company } from "@/lib/types";
 
 /** Date au format fr-FR, tolérante : renvoie null si la valeur est inexploitable. */
@@ -224,10 +225,10 @@ export function CompanyAuditPanel({ company }: { company: Company }) {
           {company.source && (
             <span className="inline-flex items-center gap-1">
               <BadgeCheck className="h-3 w-3" />
-              {company.source}
+              {displaySource(company.source)}
             </span>
           )}
-          {scrapedAt && <span>Scrapé le {scrapedAt}</span>}
+          {scrapedAt && <span>Données du {scrapedAt}</span>}
         </p>
       )}
     </section>

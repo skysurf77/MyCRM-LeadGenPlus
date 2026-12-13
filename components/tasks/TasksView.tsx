@@ -21,6 +21,7 @@ import type {
   TaskWithRelations,
 } from "@/lib/types";
 import { tagFacetOptions } from "@/lib/tags";
+import { displayCampaignName } from "@/lib/display";
 
 const TASK_SELECT = "*, companies(*), contacts(*)";
 
@@ -69,7 +70,7 @@ export function TasksView({
     [tasks]
   );
   const batchOptions: FacetOption[] = useMemo(
-    () => batches.map((b) => ({ value: b.id, label: b.name })),
+    () => batches.map((b) => ({ value: b.id, label: displayCampaignName(b.name) })),
     [batches]
   );
   // Le filtre par tags (posé depuis l'onglet Entreprises) cascade ici via

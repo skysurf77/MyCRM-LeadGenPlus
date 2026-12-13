@@ -5,6 +5,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { X, Upload, FileDown, CheckCircle2, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { displayCampaignName } from "@/lib/display";
 
 interface ImportResult {
   inserted: number;
@@ -167,7 +168,7 @@ export function ImportModal({
             <div className="space-y-4">
               <div className="flex items-center gap-2 rounded-md border border-green-200 bg-green-50 p-3 text-sm text-green-800">
                 <CheckCircle2 className="h-5 w-5" />
-                Import terminé — campagne «&nbsp;{result.batchName}&nbsp;».
+                Import terminé — campagne «&nbsp;{displayCampaignName(result.batchName)}&nbsp;».
               </div>
               <div className="grid grid-cols-3 gap-3 text-center">
                 <ResultStat label="Ajoutés" value={result.inserted} tone="green" />

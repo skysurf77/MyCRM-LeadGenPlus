@@ -10,6 +10,7 @@ import { StatTile } from "@/components/analytics/StatTile";
 import { ChartCard } from "@/components/analytics/ChartCard";
 import { BarList, type BarRow } from "@/components/analytics/BarList";
 import { formatEuros, formatNumber } from "@/lib/utils";
+import { displayCampaignName } from "@/lib/display";
 import {
   DEAL_STAGE_LABELS,
   DEAL_STAGE_ORDER,
@@ -68,7 +69,7 @@ export function AnalyticsView({
     [companies]
   );
   const batchOptions: FacetOption[] = useMemo(
-    () => batches.map((b) => ({ value: b.id, label: b.name })),
+    () => batches.map((b) => ({ value: b.id, label: displayCampaignName(b.name) })),
     [batches]
   );
 
@@ -149,7 +150,7 @@ export function AnalyticsView({
 
   // ---- Suivi par campagne d'acquisition -----------------------------------
   const batchRows: BarRow[] = useMemo(() => {
-    const byId = new Map(batches.map((b) => [b.id, b.name]));
+    const byId = new Map(batches.map((b) => [b.id, displayCampaignName(b.name)]));
     const counts = new Map<string, { total: number; a: number }>();
     for (const c of fCompanies) {
       const key = c.batch_id ?? "__none__";

@@ -461,7 +461,7 @@ export function CompanyDrawer({
                 )}
                 {engineScored && (
                   <p className="-mt-1 text-xs text-muted-foreground">
-                    Score fourni par LeadGenEngine : non recalculé à l&apos;enregistrement.
+                    Score fourni par LeadGenPlus : non recalculé à l&apos;enregistrement.
                   </p>
                 )}
               </div>
