@@ -19,7 +19,7 @@ export default async function AppLayout({
 
   return (
     <Providers>
-      <div className="flex h-screen overflow-hidden">
+      <div className="flex h-screen h-dvh overflow-hidden">
         <Sidebar />
         <div className="flex min-w-0 flex-1 flex-col">
           <Topbar email={user.email ?? null} />
