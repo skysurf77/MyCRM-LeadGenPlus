@@ -43,14 +43,14 @@ function CompareRow({
       <p className="mb-1 text-xs font-medium text-muted-foreground">{label}</p>
       <div className="space-y-1">
         <div className="flex items-center gap-2">
-          <span className="w-24 shrink-0 text-xs">Cette fiche</span>
+          <span className="w-[5.5rem] shrink-0 text-xs lg:w-24">Cette fiche</span>
           <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
             <div className="h-full rounded-full bg-chart-1" style={{ width: `${pct(own)}%` }} />
           </div>
           <span className="w-12 shrink-0 text-right text-xs tabular-nums">{format(own)}</span>
         </div>
         <div className="flex items-center gap-2">
-          <span className="w-24 shrink-0 text-xs text-muted-foreground">Secteur local</span>
+          <span className="w-[5.5rem] shrink-0 text-xs text-muted-foreground lg:w-24">Secteur local</span>
           <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
             <div className="h-full rounded-full bg-chart-grid" style={{ width: `${pct(avg)}%` }} />
           </div>
@@ -203,8 +203,8 @@ export function CompanyAuditPanel({ company }: { company: Company }) {
               </summary>
               <ul className="mt-2 space-y-1">
                 {bench.top_3!.map((t, i) => (
-                  <li key={i} className="flex items-center justify-between gap-2">
-                    <span className="truncate">{t.name ?? "Concurrent"}</span>
+                  <li key={i} className="flex items-start justify-between gap-2 lg:items-center">
+                    <span className="min-w-0 break-words lg:truncate">{t.name ?? "Concurrent"}</span>
                     <span className="shrink-0 tabular-nums text-muted-foreground">
                       {formatRating(t.rating ?? null)} · {formatNumber(t.reviews ?? null)} avis
                     </span>

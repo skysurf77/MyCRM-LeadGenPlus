@@ -12,7 +12,7 @@ function RecommendedAngle({ text }: { text: string }) {
   const goal = objective ? splitCompetitor(objective.body) : null;
 
   return (
-    <div className="space-y-2 text-sm">
+    <div className="space-y-2.5 text-sm leading-relaxed lg:space-y-2 lg:leading-normal">
       {lead && <p>{lead}</p>}
       {objective && goal && (
         <p>
@@ -60,7 +60,7 @@ export function CompanyOutreachPanel({ company }: { company: Company }) {
     <section>
       <h3 className="mb-2 text-sm font-semibold">Préparation d&apos;appel &amp; Outreach IA</h3>
 
-      <div className="space-y-2">
+      <div className="min-w-0 space-y-2 max-lg:[overflow-wrap:anywhere]">
         {company.recommended_angle && (
           <div className="rounded-lg border bg-surface p-3">
             <p className="mb-1 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">

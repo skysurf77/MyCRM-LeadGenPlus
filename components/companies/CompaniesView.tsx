@@ -9,6 +9,7 @@ import { tagFacetOptions } from "@/lib/tags";
 import { Button } from "@/components/ui/button";
 import { FilterBar } from "@/components/FilterBar";
 import { CompaniesTable } from "@/components/companies/CompaniesTable";
+import { CompaniesCardList } from "@/components/companies/CompaniesCardList";
 import { CompanyDrawer } from "@/components/companies/CompanyDrawer";
 import { ImportModal } from "@/components/companies/ImportModal";
 import type { FacetOption } from "@/components/FacetFilter";
@@ -95,8 +96,8 @@ export function CompaniesView({
   return (
     <div className="flex h-full flex-col">
       {/* En-tête de l'onglet */}
-      <div className="flex items-center justify-between border-b bg-background px-6 pt-4">
-        <div className="pb-3">
+      <div className="flex items-center justify-between gap-3 border-b bg-background px-4 pt-4 lg:px-6">
+        <div className="min-w-0 pb-3">
           <div className="flex items-center gap-2">
             <h2 className="text-lg font-semibold">
               {filtered.length === companies.length
@@ -104,7 +105,7 @@ export function CompaniesView({
                 : `${filtered.length} / ${companies.length} entreprises`}
             </h2>
           </div>
-          <div className="mt-1 flex items-center gap-3 text-xs text-muted-foreground">
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
             {TIER_ORDER.map((t) => (
               <span key={t} className="inline-flex items-center gap-1">
                 <span className={`h-2 w-2 rounded-full ${TIER_COLORS[t]}`} />
@@ -113,8 +114,10 @@ export function CompaniesView({
             ))}
           </div>
         </div>
-        <Button onClick={() => setImportOpen(true)}>
-          <Upload className="h-4 w-4" /> Importer des leads
+        <Button onClick={() => setImportOpen(true)} className="shrink-0 max-lg:h-10">
+          <Upload className="h-4 w-4" />
+          <span className="lg:hidden">Importer</span>
+          <span className="hidden lg:inline">Importer des leads</span>
         </Button>
       </div>
 
@@ -123,18 +126,32 @@ export function CompaniesView({
         categories={categoryOptions}
         batches={batchOptions}
         tags={tagOptions}
+        responsive
       />
 
       {filtered.length === 0 ? (
         <EmptyState hasData={companies.length > 0} onImport={() => setImportOpen(true)} />
       ) : (
-        <div className="min-h-0 flex-1">
-          <CompaniesTable
-            data={filtered}
-            onRowClick={setSelected}
-            onInlineUpdate={updateCompany}
-          />
-        </div>
+        <>
+          {/* Desktop (lg+) : tableau inchangé. */}
+          <div className="hidden min-h-0 flex-1 lg:block">
+            <CompaniesTable
+              data={filtered}
+              onRowClick={setSelected}
+              onInlineUpdate={updateCompany}
+            />
+          </div>
+          {/* Mobile / tablette (< lg) : cartes. Bascule purement CSS, donc
+              aucun écart de rendu serveur/client (pas d'erreur d'hydratation).
+              La clé remet la pagination à zéro quand les filtres changent. */}
+          <div className="min-h-0 flex-1 lg:hidden">
+            <CompaniesCardList
+              key={JSON.stringify(snapshot)}
+              data={filtered}
+              onSelect={setSelected}
+            />
+          </div>
+        </>
       )}
 
       <CompanyDrawer

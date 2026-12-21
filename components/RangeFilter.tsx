@@ -12,6 +12,7 @@ export function RangeFilter({
   placeholderMin = "min",
   placeholderMax = "max",
   onChange,
+  mobileSheet = false,
 }: {
   label: string;
   min: number | null;
@@ -20,6 +21,8 @@ export function RangeFilter({
   placeholderMin?: string;
   placeholderMax?: string;
   onChange: (min: number | null, max: number | null) => void;
+  /** Mobile (< lg) : cf. FacetFilter. Sans effet à partir de lg. */
+  mobileSheet?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -40,12 +43,13 @@ export function RangeFilter({
   }
 
   return (
-    <div className="relative" ref={ref}>
+    <div className={cn("relative", mobileSheet && "shrink-0")} ref={ref}>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         className={cn(
           "flex h-9 items-center gap-1.5 rounded-md border border-border bg-background px-3 text-sm font-medium transition-colors hover:bg-muted",
+          mobileSheet && "max-lg:h-10 whitespace-nowrap",
           active && "border-brand/40 bg-brand-soft text-brand"
         )}
       >
@@ -59,7 +63,12 @@ export function RangeFilter({
       </button>
 
       {open && (
-        <div className="absolute z-30 mt-1 w-56 animate-fade-in rounded-lg border bg-background p-3 shadow-card">
+        <div
+          className={cn(
+            "absolute z-30 mt-1 w-56 animate-fade-in rounded-lg border bg-background p-3 shadow-card",
+            mobileSheet && "max-lg:fixed max-lg:inset-x-4 max-lg:w-auto"
+          )}
+        >
           <div className="flex items-center gap-2">
             <input
               type="number"
@@ -67,7 +76,10 @@ export function RangeFilter({
               value={min ?? ""}
               placeholder={placeholderMin}
               onChange={(e) => onChange(parse(e.target.value), max)}
-              className="h-8 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className={cn(
+                "h-8 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+                mobileSheet && "max-lg:h-10 max-lg:text-base"
+              )}
             />
             <span className="text-muted-foreground">–</span>
             <input
@@ -76,7 +88,10 @@ export function RangeFilter({
               value={max ?? ""}
               placeholder={placeholderMax}
               onChange={(e) => onChange(min, parse(e.target.value))}
-              className="h-8 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className={cn(
+                "h-8 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+                mobileSheet && "max-lg:h-10 max-lg:text-base"
+              )}
             />
           </div>
         </div>

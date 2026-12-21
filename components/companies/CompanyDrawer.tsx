@@ -276,20 +276,21 @@ export function CompanyDrawer({
     <Dialog.Root open={open} onOpenChange={(o) => !o && onClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 animate-fade-in bg-foreground/20" />
-        <Dialog.Content className="fixed right-0 top-0 z-50 flex h-screen w-full max-w-md animate-slide-in flex-col border-l bg-background shadow-drawer focus:outline-none">
+        <Dialog.Content className="fixed right-0 top-0 z-50 flex h-screen h-dvh w-full max-w-md animate-slide-in flex-col border-l bg-background shadow-drawer focus:outline-none">
           {/* En-tête */}
-          <div className="flex items-start justify-between border-b p-5">
+          <div className="flex items-start justify-between gap-2 border-b p-4 lg:p-5">
             <div className="min-w-0">
-              <div className="mb-1 flex items-center gap-2">
+              <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
                 <TierBadge tier={company.lead_tier} score={company.lead_score} />
                 <span className="text-xs text-muted-foreground">{company.category}</span>
               </div>
-              <Dialog.Title className="truncate text-lg font-semibold">
+              {/* Mobile : nom complet sur plusieurs lignes ; desktop : tronqué. */}
+              <Dialog.Title className="break-words text-lg font-semibold leading-snug lg:truncate">
                 {company.name}
               </Dialog.Title>
               {company.city && (
-                <div className="mt-0.5 flex items-center gap-1 text-sm text-muted-foreground">
-                  <MapPin className="h-3.5 w-3.5" />
+                <div className="mt-0.5 flex items-start gap-1 text-sm text-muted-foreground lg:items-center">
+                  <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 lg:mt-0" />
                   {company.address ? `${company.address}, ` : ""}
                   {company.postal_code} {company.city}
                 </div>
@@ -297,13 +298,13 @@ export function CompanyDrawer({
               <CompanyTags tags={company.tags} />
             </div>
             <Dialog.Close asChild>
-              <Button variant="ghost" size="icon">
+              <Button variant="ghost" size="icon" className="shrink-0 max-lg:h-10 max-lg:w-10" aria-label="Fermer">
                 <X className="h-4 w-4" />
               </Button>
             </Dialog.Close>
           </div>
 
-          <div className="flex-1 space-y-6 overflow-y-auto p-5">
+          <div className="flex-1 space-y-6 overflow-y-auto overscroll-contain p-4 lg:p-5">
             {/* Indicateurs clés */}
             <div className="grid grid-cols-3 gap-3">
               <Stat icon={<Star className="h-4 w-4 text-tier-b" />} label="Note" value={formatRating(company.rating)} />
@@ -311,18 +312,25 @@ export function CompanyDrawer({
               <Stat icon={<span className="text-xs font-bold text-accent">★</span>} label="Score" value={String(company.lead_score)} />
             </div>
 
-            {/* Liens */}
+            {/* Liens & actions (mobile : « Appeler » en premier, boutons plus hauts) */}
             <div className="flex flex-wrap gap-2">
+              {company.phone && (
+                <Button asChild variant="brand" size="sm" className="h-10 lg:hidden">
+                  <a href={`tel:${company.phone.replace(/\s/g, "")}`}>
+                    <Phone className="h-3.5 w-3.5" /> Appeler
+                  </a>
+                </Button>
+              )}
               {company.gbp_url && (
                 <a href={company.gbp_url} target="_blank" rel="noopener noreferrer">
-                  <Button variant="outline" size="sm">
+                  <Button variant="outline" size="sm" className="max-lg:h-10">
                     <ExternalLink className="h-3.5 w-3.5" /> Fiche Google
                   </Button>
                 </a>
               )}
               {website && (
                 <a href={website} target="_blank" rel="noopener noreferrer">
-                  <Button variant="outline" size="sm">
+                  <Button variant="outline" size="sm" className="max-lg:h-10">
                     <Globe className="h-3.5 w-3.5" /> Site web
                   </Button>
                 </a>
@@ -421,7 +429,7 @@ export function CompanyDrawer({
                 <select
                   value={lifecycle}
                   onChange={(e) => setLifecycle(e.target.value as LifecycleStatus)}
-                  className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-lg:h-10 max-lg:text-base"
                 >
                   {LIFECYCLE_OPTIONS.map((s) => (
                     <option key={s} value={s}>
@@ -437,7 +445,7 @@ export function CompanyDrawer({
                     value={website}
                     onChange={(e) => setWebsite(e.target.value)}
                     placeholder="https://…"
-                    className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-lg:h-10 max-lg:text-base"
                   />
                 </Field>
                 <Field label="Téléphone" icon={<Phone className="h-3.5 w-3.5" />}>
@@ -445,7 +453,7 @@ export function CompanyDrawer({
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="01 23 45 67 89"
-                    className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-lg:h-10 max-lg:text-base"
                   />
                 </Field>
                 {phoneDuplicates.length > 0 && (
@@ -472,14 +480,14 @@ export function CompanyDrawer({
                   onChange={(e) => setNotes(e.target.value)}
                   rows={4}
                   placeholder="Contexte, historique d'échanges…"
-                  className="w-full rounded-md border border-input bg-background p-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="w-full rounded-md border border-input bg-background p-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-lg:text-base"
                 />
               </Field>
             </section>
           </div>
 
           {/* Pied : sauvegarde */}
-          <div className="flex items-center justify-end gap-2 border-t p-4">
+          <div className="flex items-center justify-end gap-2 border-t p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
             <Dialog.Close asChild>
               <Button variant="ghost">Fermer</Button>
             </Dialog.Close>
