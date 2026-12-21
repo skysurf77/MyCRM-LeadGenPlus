@@ -172,20 +172,20 @@ export function TaskDrawer({
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 animate-fade-in bg-foreground/20" />
-        <Dialog.Content className="fixed right-0 top-0 z-50 flex h-screen w-full max-w-md animate-slide-in flex-col border-l bg-background shadow-drawer focus:outline-none">
-          <div className="flex items-start justify-between border-b p-5">
+        <Dialog.Content className="fixed right-0 top-0 z-50 flex h-screen h-dvh w-full max-w-md animate-slide-in flex-col border-l bg-background shadow-drawer focus:outline-none">
+          <div className="flex items-start justify-between gap-2 border-b p-5 max-lg:items-center max-lg:p-4">
             <Dialog.Title className="flex items-center gap-2 text-lg font-semibold">
               <CheckSquare className="h-4 w-4 text-brand" />
               {task ? "Modifier la tâche" : "Nouvelle tâche"}
             </Dialog.Title>
             <Dialog.Close asChild>
-              <Button variant="ghost" size="icon">
+              <Button variant="ghost" size="icon" className="shrink-0 max-lg:h-10 max-lg:w-10" aria-label="Fermer">
                 <X className="h-4 w-4" />
               </Button>
             </Dialog.Close>
           </div>
 
-          <div className="flex-1 space-y-5 overflow-y-auto p-5">
+          <div className="flex-1 space-y-5 overflow-y-auto p-5 max-lg:overscroll-contain max-lg:p-4">
             <Field label="Intitulé">
               <input
                 autoFocus
@@ -232,7 +232,7 @@ export function TaskDrawer({
                 onChange={(e) => set("due_date", e.target.value)}
                 className={inputCls}
               />
-              <span className="mt-1 flex flex-wrap gap-1">
+              <span className="mt-1 flex flex-wrap gap-1 max-lg:mt-2 max-lg:gap-2">
                 {[
                   { label: "Aujourd'hui", d: 0 },
                   { label: "Demain", d: 1 },
@@ -243,7 +243,7 @@ export function TaskDrawer({
                     key={q.d}
                     type="button"
                     onClick={() => set("due_date", addDaysISO(q.d))}
-                    className="rounded-full border px-2 py-0.5 text-[11px] text-muted-foreground transition-colors hover:border-brand/40 hover:bg-brand-soft hover:text-brand"
+                    className="rounded-full border px-2 py-0.5 text-[11px] text-muted-foreground transition-colors hover:border-brand/40 hover:bg-brand-soft hover:text-brand max-lg:h-9 max-lg:px-3 max-lg:py-0 max-lg:text-xs"
                   >
                     {q.label}
                   </button>
@@ -316,9 +316,9 @@ export function TaskDrawer({
             )}
           </div>
 
-          <div className="flex items-center justify-between gap-2 border-t p-4">
+          <div className="flex items-center justify-between gap-2 border-t p-4 max-lg:pb-[max(1rem,env(safe-area-inset-bottom))]">
             {task && onDeleted ? (
-              <Button variant="ghost" onClick={remove} disabled={saving}>
+              <Button variant="ghost" onClick={remove} disabled={saving} aria-label="Supprimer la tâche" className="max-lg:h-10">
                 <Trash2 className="h-4 w-4 text-tier-d" />
               </Button>
             ) : (
@@ -326,9 +326,9 @@ export function TaskDrawer({
             )}
             <div className="flex gap-2">
               <Dialog.Close asChild>
-                <Button variant="ghost">Annuler</Button>
+                <Button variant="ghost" className="max-lg:h-10">Annuler</Button>
               </Dialog.Close>
-              <Button onClick={save} disabled={!canSave || saving}>
+              <Button onClick={save} disabled={!canSave || saving} className="max-lg:h-10">
                 {saving ? "Enregistrement…" : task ? "Enregistrer" : "Créer la tâche"}
               </Button>
             </div>
@@ -340,7 +340,7 @@ export function TaskDrawer({
 }
 
 const inputCls =
-  "h-9 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50";
+  "h-9 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 max-lg:h-10 max-lg:text-base";
 
 function Field({
   label,

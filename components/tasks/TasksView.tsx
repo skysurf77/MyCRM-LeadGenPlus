@@ -154,12 +154,12 @@ export function TasksView({
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between border-b bg-background px-6 pt-4">
-        <div className="pb-3">
+      <div className="flex items-center justify-between gap-3 border-b bg-background px-4 pt-4 lg:px-6">
+        <div className="min-w-0 pb-3">
           <h2 className="text-lg font-semibold">
             {openCount} tâche{openCount > 1 ? "s" : ""} en cours
           </h2>
-          <div className="mt-1 flex items-center gap-3 text-xs text-muted-foreground">
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
             <span className={cn(groups.overdue.length > 0 && "font-semibold text-chart-bad")}>
               {groups.overdue.length} en retard
             </span>
@@ -176,8 +176,11 @@ export function TasksView({
             setEditing(null);
             setDrawerOpen(true);
           }}
+          className="shrink-0 max-lg:h-10"
         >
-          <Plus className="h-4 w-4" /> Nouvelle tâche
+          <Plus className="h-4 w-4" />
+          <span className="lg:hidden">Nouvelle</span>
+          <span className="hidden lg:inline">Nouvelle tâche</span>
         </Button>
       </div>
 
@@ -187,6 +190,7 @@ export function TasksView({
         batches={batchOptions}
         tags={tagOptions}
         searchPlaceholder="Rechercher une tâche, une entreprise…"
+        responsive
       />
 
       {filtered.length === 0 ? (
@@ -198,7 +202,7 @@ export function TasksView({
           }}
         />
       ) : (
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="min-h-0 flex-1 overflow-y-auto max-lg:overscroll-contain">
           {URGENCY_ORDER.map((bucket) => {
             const items = groups[bucket];
             if (items.length === 0) return null;
@@ -210,7 +214,7 @@ export function TasksView({
                   onClick={() =>
                     setCollapsed((c) => ({ ...c, [bucket]: !isCollapsed }))
                   }
-                  className="sticky top-0 z-10 flex w-full items-center gap-2 border-b bg-surface px-6 py-2 text-left"
+                  className="sticky top-0 z-10 flex w-full items-center gap-2 border-b bg-surface px-6 py-2 text-left max-lg:min-h-10 max-lg:px-4"
                 >
                   <ChevronDown
                     className={cn(

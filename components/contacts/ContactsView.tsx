@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { FilterBar } from "@/components/FilterBar";
 import { FacetFilter, type FacetOption } from "@/components/FacetFilter";
 import { ContactsTable } from "@/components/contacts/ContactsTable";
+import { ContactsCardList } from "@/components/contacts/ContactsCardList";
 import { ContactDrawer } from "@/components/contacts/ContactDrawer";
 import {
   ENRICHMENT_LABELS,
@@ -128,14 +129,14 @@ export function ContactsView({
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between border-b bg-background px-6 pt-4">
-        <div className="pb-3">
+      <div className="flex items-center justify-between gap-3 border-b bg-background px-4 pt-4 lg:px-6">
+        <div className="min-w-0 pb-3">
           <h2 className="text-lg font-semibold">
             {filtered.length === contacts.length
               ? `${contacts.length} contacts`
               : `${filtered.length} / ${contacts.length} contacts`}
           </h2>
-          <div className="mt-1 flex items-center gap-3 text-xs text-muted-foreground">
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
             <span>{stats.decideurs} décideurs</span>
             <span>·</span>
             <span>{stats.avecEmail} avec email</span>
@@ -146,8 +147,10 @@ export function ContactsView({
             </span>
           </div>
         </div>
-        <Button onClick={openNew}>
-          <UserPlus className="h-4 w-4" /> Nouveau contact
+        <Button onClick={openNew} className="shrink-0 max-lg:h-10">
+          <UserPlus className="h-4 w-4" />
+          <span className="lg:hidden">Nouveau</span>
+          <span className="hidden lg:inline">Nouveau contact</span>
         </Button>
       </div>
 
@@ -157,6 +160,7 @@ export function ContactsView({
         batches={batchOptions}
         tags={tagOptions}
         searchPlaceholder="Rechercher un contact, une entreprise…"
+        responsive
         extra={
           <FacetFilter
             label="Enrichissement"
@@ -167,6 +171,7 @@ export function ContactsView({
             }))}
             selected={filters.enrichmentStatuses}
             onToggle={(v) => filters.toggleEnrichment(v as EnrichmentStatus)}
+            mobileSheet
           />
         }
       />
@@ -174,13 +179,26 @@ export function ContactsView({
       {filtered.length === 0 ? (
         <EmptyState hasData={contacts.length > 0} onNew={openNew} />
       ) : (
-        <div className="min-h-0 flex-1">
-          <ContactsTable
-            data={filtered}
-            onRowClick={openEdit}
-            onInlineUpdate={updateContact}
-          />
-        </div>
+        <>
+          {/* Desktop (lg+) : tableau inchangé. */}
+          <div className="hidden min-h-0 flex-1 lg:block">
+            <ContactsTable
+              data={filtered}
+              onRowClick={openEdit}
+              onInlineUpdate={updateContact}
+            />
+          </div>
+          {/* Mobile / tablette (< lg) : cartes. Bascule purement CSS, donc
+              aucun écart de rendu serveur/client (pas d'erreur d'hydratation).
+              La clé remet la pagination à zéro quand les filtres changent. */}
+          <div className="min-h-0 flex-1 lg:hidden">
+            <ContactsCardList
+              key={JSON.stringify(snapshot)}
+              data={filtered}
+              onSelect={openEdit}
+            />
+          </div>
+        </>
       )}
 
       <ContactDrawer

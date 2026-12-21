@@ -174,33 +174,34 @@ export function ContactDrawer({
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 animate-fade-in bg-foreground/20" />
-        <Dialog.Content className="fixed right-0 top-0 z-50 flex h-screen w-full max-w-md animate-slide-in flex-col border-l bg-background shadow-drawer focus:outline-none">
-          <div className="flex items-start justify-between border-b p-5">
+        <Dialog.Content className="fixed right-0 top-0 z-50 flex h-screen h-dvh w-full max-w-md animate-slide-in flex-col border-l bg-background shadow-drawer focus:outline-none">
+          <div className="flex items-start justify-between gap-2 border-b p-5 max-lg:p-4">
             <div className="min-w-0">
               <Dialog.Title className="text-lg font-semibold">
                 {contact ? "Modifier le contact" : "Nouveau contact"}
               </Dialog.Title>
               {companyName && (
-                <div className="mt-0.5 flex items-center gap-1 text-sm text-muted-foreground">
-                  <Building2 className="h-3.5 w-3.5" />
-                  <span className="truncate">{companyName}</span>
+                <div className="mt-0.5 flex items-center gap-1 text-sm text-muted-foreground max-lg:items-start">
+                  <Building2 className="h-3.5 w-3.5 max-lg:mt-0.5 max-lg:shrink-0" />
+                  {/* Mobile : nom complet sur plusieurs lignes ; desktop : tronqué. */}
+                  <span className="max-lg:min-w-0 max-lg:break-words lg:truncate">{companyName}</span>
                 </div>
               )}
             </div>
             <Dialog.Close asChild>
-              <Button variant="ghost" size="icon">
+              <Button variant="ghost" size="icon" className="shrink-0 max-lg:h-10 max-lg:w-10" aria-label="Fermer">
                 <X className="h-4 w-4" />
               </Button>
             </Dialog.Close>
           </div>
 
-          <div className="flex-1 space-y-5 overflow-y-auto p-5">
+          <div className="flex-1 space-y-5 overflow-y-auto p-5 max-lg:overscroll-contain max-lg:p-4">
             {showCompanyPicker && (
               <Field label="Entreprise" icon={<Building2 className="h-3.5 w-3.5" />}>
                 <select
                   value={companyChoice}
                   onChange={(e) => setCompanyChoice(e.target.value)}
-                  className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-lg:h-10 max-lg:text-base"
                 >
                   <option value="">— Choisir une entreprise —</option>
                   {companyOptions!.map((c) => (
@@ -257,6 +258,7 @@ export function ContactDrawer({
                 value={form.phone}
                 onChange={(v) => set("phone", v)}
                 placeholder="06 12 34 56 78"
+                type="tel"
               />
             </Field>
 
@@ -275,7 +277,7 @@ export function ContactDrawer({
                   onChange={(e) =>
                     set("enrichment_status", e.target.value as EnrichmentStatus)
                   }
-                  className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-lg:h-10 max-lg:text-base"
                 >
                   {ENRICHMENT_OPTIONS.map((s) => (
                     <option key={s} value={s}>
@@ -284,12 +286,12 @@ export function ContactDrawer({
                   ))}
                 </select>
               </Field>
-              <label className="flex h-9 cursor-pointer items-center gap-2 text-sm">
+              <label className="flex h-9 cursor-pointer items-center gap-2 text-sm max-lg:h-10 max-lg:text-base">
                 <input
                   type="checkbox"
                   checked={form.is_decision_maker}
                   onChange={(e) => set("is_decision_maker", e.target.checked)}
-                  className="h-4 w-4 rounded border-input accent-[hsl(var(--brand))]"
+                  className="h-4 w-4 rounded border-input accent-[hsl(var(--brand))] max-lg:h-5 max-lg:w-5"
                 />
                 Décideur
               </label>
@@ -309,7 +311,7 @@ export function ContactDrawer({
                   onChange={(e) => set("last_negative_review", e.target.value)}
                   rows={3}
                   placeholder="« Service lent et personnel peu aimable… »"
-                  className="w-full rounded-md border border-input bg-background p-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="w-full rounded-md border border-input bg-background p-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-lg:text-base"
                 />
               </Field>
 
@@ -322,7 +324,7 @@ export function ContactDrawer({
                   onChange={(e) => set("ai_icebreaker", e.target.value)}
                   rows={3}
                   placeholder="J'ai vu que votre dernier avis mentionnait…"
-                  className="w-full rounded-md border border-input bg-background p-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="w-full rounded-md border border-input bg-background p-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-lg:text-base"
                 />
               </Field>
             </div>
@@ -334,9 +336,9 @@ export function ContactDrawer({
             )}
           </div>
 
-          <div className="flex items-center justify-between gap-2 border-t p-4">
+          <div className="flex items-center justify-between gap-2 border-t p-4 max-lg:pb-[max(1rem,env(safe-area-inset-bottom))]">
             {contact && onDeleted ? (
-              <Button variant="ghost" onClick={remove} disabled={saving}>
+              <Button variant="ghost" onClick={remove} disabled={saving} aria-label="Supprimer le contact" className="max-lg:h-10">
                 <Trash2 className="h-4 w-4 text-tier-d" />
               </Button>
             ) : (
@@ -344,9 +346,9 @@ export function ContactDrawer({
             )}
             <div className="flex gap-2">
               <Dialog.Close asChild>
-                <Button variant="ghost">Annuler</Button>
+                <Button variant="ghost" className="max-lg:h-10">Annuler</Button>
               </Dialog.Close>
-              <Button onClick={save} disabled={!canSave || saving}>
+              <Button onClick={save} disabled={!canSave || saving} className="max-lg:h-10">
                 {saving ? "Enregistrement…" : contact ? "Enregistrer" : "Créer le contact"}
               </Button>
             </div>
@@ -374,7 +376,7 @@ function TextInput({
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
-      className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-lg:h-10 max-lg:text-base"
     />
   );
 }
