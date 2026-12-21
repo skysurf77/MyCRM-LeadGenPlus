@@ -135,14 +135,14 @@ export function PipelineView({
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between border-b bg-background px-6 pt-4">
-        <div className="pb-3">
+      <div className="flex items-center justify-between border-b bg-background px-4 pt-4 lg:px-6">
+        <div className="min-w-0 pb-3">
           <h2 className="text-lg font-semibold">
             {filtered.length === deals.length
               ? `${deals.length} opportunités`
               : `${filtered.length} / ${deals.length} opportunités`}
           </h2>
-          <div className="mt-1 flex items-center gap-3 text-xs text-muted-foreground">
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
             <span>
               Pipeline ouvert :{" "}
               <strong className="text-accent">{formatEuros(totalOpenMrr)}/mois</strong>
@@ -161,12 +161,15 @@ export function PipelineView({
         batches={batchOptions}
         tags={tagOptions}
         searchPlaceholder="Rechercher une opportunité, une entreprise…"
+        responsive
       />
 
       {deals.length === 0 ? (
         <EmptyState />
       ) : (
-        <div className="min-h-0 flex-1 overflow-x-auto bg-surface/60 p-4">
+        // Mobile (< lg) : seul ce conteneur défile horizontalement, colonne par
+        // colonne (snap). Desktop : défilement libre inchangé.
+        <div className="min-h-0 flex-1 overflow-x-auto bg-surface/60 p-4 max-lg:snap-x max-lg:snap-mandatory max-lg:overscroll-x-contain max-lg:px-3 max-lg:pb-4 max-lg:pt-3">
           <div className="flex h-full min-w-max gap-3">
             {DEAL_STAGE_ORDER.map((stage) => {
               const items = byStage[stage];
@@ -191,7 +194,7 @@ export function PipelineView({
                     handleDrop(stage);
                   }}
                   className={cn(
-                    "flex w-72 shrink-0 flex-col rounded-xl border bg-background/70 transition-colors",
+                    "flex w-72 shrink-0 flex-col rounded-xl border bg-background/70 transition-colors max-sm:w-[82vw] max-lg:snap-center",
                     isOver && "border-brand bg-brand-soft/60"
                   )}
                 >
@@ -212,10 +215,13 @@ export function PipelineView({
                     </p>
                   </header>
 
-                  <div className="flex-1 space-y-2 overflow-y-auto p-2">
+                  <div className="flex-1 space-y-2 overflow-y-auto p-2 max-lg:overscroll-y-contain">
                     {items.length === 0 ? (
                       <p className="px-2 py-6 text-center text-xs text-muted-foreground/70">
-                        Déposez une carte ici
+                        {/* Pas de glisser-déposer au doigt : l'étape se
+                            change depuis la fiche de l'opportunité. */}
+                        <span className="lg:hidden">Aucune opportunité</span>
+                        <span className="hidden lg:inline">Déposez une carte ici</span>
                       </p>
                     ) : (
                       items.map((deal) => (

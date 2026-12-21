@@ -176,7 +176,7 @@ export function AnalyticsView({
 
   return (
     <div className="flex h-full flex-col">
-      <div className="border-b bg-background px-6 pt-4">
+      <div className="border-b bg-background px-4 pt-4 lg:px-6">
         <div className="pb-3">
           <h2 className="text-lg font-semibold">Pilotage</h2>
           <p className="mt-1 text-xs text-muted-foreground">
@@ -193,11 +193,13 @@ export function AnalyticsView({
         categories={categoryOptions}
         batches={batchOptions}
         searchPlaceholder="Restreindre le périmètre…"
+        responsive
       />
 
-      <div className="min-h-0 flex-1 overflow-y-auto bg-surface/60 p-4">
+      <div className="min-h-0 flex-1 overflow-y-auto bg-surface/60 p-4 max-lg:p-3">
         {/* KPIs */}
-        <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
+        {/* Mobile : 2 colonnes compactes, la 5e tuile sur toute la largeur. */}
+        <div className="mb-4 grid grid-cols-2 gap-3 max-lg:mb-3 max-lg:gap-2 lg:grid-cols-5">
           <StatTile
             label="Entreprises"
             value={formatNumber(fCompanies.length)}
@@ -210,18 +212,21 @@ export function AnalyticsView({
           />
           <StatTile
             label="MRR en cours"
-            value={`${formatEuros(openMrr)}/mois`}
+            value={formatEuros(openMrr)}
+            unit="/mois"
             hint={`${fDeals.filter((d) => OPEN_STAGES.includes(d.stage)).length} opportunités ouvertes`}
             tone="accent"
           />
           <StatTile
             label="MRR signé"
-            value={`${formatEuros(wonMrr)}/mois`}
+            value={formatEuros(wonMrr)}
+            unit="/mois"
             hint={`${wonCount} affaire${wonCount > 1 ? "s" : ""} gagnée${wonCount > 1 ? "s" : ""}`}
             tone="good"
           />
           <StatTile
             label="Taux de closing"
+            className="max-lg:col-span-2"
             value={winRate === null ? "—" : `${winRate} %`}
             hint={
               closedCount === 0
@@ -231,7 +236,8 @@ export function AnalyticsView({
           />
         </div>
 
-        <div className="grid gap-3 lg:grid-cols-2">
+        {/* grid-cols-1 = minmax(0, 1fr) : aucune carte ne peut élargir la page. */}
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           <ChartCard
             title="Entonnoir de conversion"
             subtitle="Nombre d'opportunités et abonnement mensuel cumulé par étape."

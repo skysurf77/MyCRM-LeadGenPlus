@@ -37,10 +37,11 @@ export function DealCard({
       )}
     >
       <div className="mb-1.5 flex items-start justify-between gap-2">
-        <h4 className="min-w-0 flex-1 truncate text-sm font-semibold">
+        {/* Mobile : nom complet sur 2 lignes max. ; desktop : tronqué. */}
+        <h4 className="min-w-0 flex-1 truncate text-sm font-semibold max-lg:line-clamp-2 max-lg:whitespace-normal max-lg:break-words">
           {co?.name ?? deal.title}
         </h4>
-        <GripVertical className="h-4 w-4 shrink-0 cursor-grab text-muted-foreground/30 transition-colors group-hover:text-muted-foreground active:cursor-grabbing" />
+        <GripVertical className="h-4 w-4 shrink-0 max-lg:hidden cursor-grab text-muted-foreground/30 transition-colors group-hover:text-muted-foreground active:cursor-grabbing" />
       </div>
 
       {co?.city && (

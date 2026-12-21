@@ -30,7 +30,7 @@ export function ChartCard({
   const isEmpty = rows.length === 0;
 
   return (
-    <section className={cn("rounded-xl border bg-background p-4", className)}>
+    <section className={cn("min-w-0 rounded-xl border bg-background p-4 max-lg:p-3", className)}>
       <div className="mb-3 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="text-sm font-semibold">{title}</h3>
@@ -44,7 +44,9 @@ export function ChartCard({
             onClick={() => setTableView((v) => !v)}
             title={tableView ? "Voir le graphique" : "Voir le tableau de valeurs"}
             aria-pressed={tableView}
-            className="shrink-0 rounded-md border p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            /* Mobile : zone tactile de 36 px (icône 14 px + 2 × 10 px + bordure). */
+            aria-label={tableView ? "Voir le graphique" : "Voir le tableau de valeurs"}
+            className="shrink-0 rounded-md border p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground max-lg:p-2.5"
           >
             {tableView ? (
               <BarChart3 className="h-3.5 w-3.5" />

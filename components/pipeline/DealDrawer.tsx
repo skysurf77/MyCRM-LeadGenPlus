@@ -122,14 +122,15 @@ export function DealDrawer({
     <Dialog.Root open onOpenChange={(o) => !o && onClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 animate-fade-in bg-foreground/20" />
-        <Dialog.Content className="fixed right-0 top-0 z-50 flex h-screen w-full max-w-md animate-slide-in flex-col border-l bg-background shadow-drawer focus:outline-none">
-          <div className="flex items-start justify-between border-b p-5">
+        <Dialog.Content className="fixed right-0 top-0 z-50 flex h-screen h-dvh w-full max-w-md animate-slide-in flex-col border-l bg-background shadow-drawer focus:outline-none">
+          <div className="flex items-start justify-between gap-2 border-b p-5 max-lg:p-4">
             <div className="min-w-0">
               <div className="mb-1 flex items-center gap-2">
                 {co && <TierBadge tier={co.lead_tier} score={co.lead_score} />}
                 <span className="text-xs text-muted-foreground">{co?.category}</span>
               </div>
-              <Dialog.Title className="truncate text-lg font-semibold">
+              {/* Mobile : nom complet sur plusieurs lignes ; desktop : tronqué. */}
+              <Dialog.Title className="break-words text-lg font-semibold leading-snug lg:truncate lg:leading-7">
                 {co?.name ?? deal.title}
               </Dialog.Title>
               {co?.city && (
@@ -140,18 +141,18 @@ export function DealDrawer({
               )}
             </div>
             <Dialog.Close asChild>
-              <Button variant="ghost" size="icon">
+              <Button variant="ghost" size="icon" className="shrink-0 max-lg:h-10 max-lg:w-10" aria-label="Fermer">
                 <X className="h-4 w-4" />
               </Button>
             </Dialog.Close>
           </div>
 
-          <div className="flex-1 space-y-5 overflow-y-auto p-5">
+          <div className="flex-1 space-y-5 overflow-y-auto p-5 max-lg:overscroll-contain max-lg:p-4">
             <Field label="Intitulé de l'opportunité">
               <input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-lg:h-10 max-lg:text-base"
               />
             </Field>
 
@@ -159,7 +160,7 @@ export function DealDrawer({
               <select
                 value={stage}
                 onChange={(e) => setStage(e.target.value as DealStage)}
-                className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-lg:h-10 max-lg:text-base"
               >
                 {DEAL_STAGE_ORDER.map((s) => (
                   <option key={s} value={s}>
@@ -176,7 +177,7 @@ export function DealDrawer({
                   onChange={(e) => setMrr(e.target.value)}
                   inputMode="decimal"
                   placeholder="149"
-                  className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-lg:h-10 max-lg:text-base"
                 />
                 {!mrrValid && (
                   <span className="mt-1 block text-xs text-tier-d">
@@ -192,7 +193,7 @@ export function DealDrawer({
                   type="date"
                   value={closeDate}
                   onChange={(e) => setCloseDate(e.target.value)}
-                  className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-lg:h-10 max-lg:text-base"
                 />
               </Field>
             </div>
@@ -201,7 +202,7 @@ export function DealDrawer({
               <select
                 value={contactId}
                 onChange={(e) => setContactId(e.target.value)}
-                className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-lg:h-10 max-lg:text-base"
               >
                 <option value="">— Aucun —</option>
                 {contacts.map((c) => (
@@ -235,14 +236,14 @@ export function DealDrawer({
                   onChange={(e) => setLostReason(e.target.value)}
                   rows={3}
                   placeholder="Budget, timing, concurrent…"
-                  className="w-full rounded-md border border-input bg-background p-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="w-full rounded-md border border-input bg-background p-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-lg:text-base"
                 />
               </Field>
             )}
 
             {co?.gbp_url && (
               <a href={co.gbp_url} target="_blank" rel="noopener noreferrer">
-                <Button variant="outline" size="sm">
+                <Button variant="outline" size="sm" className="max-lg:h-10">
                   <ExternalLink className="h-3.5 w-3.5" /> Fiche Google
                 </Button>
               </a>
@@ -257,14 +258,14 @@ export function DealDrawer({
           </div>
 
           <div className="flex items-center justify-between gap-2 border-t p-4">
-            <Button variant="ghost" onClick={remove} disabled={saving}>
+            <Button variant="ghost" onClick={remove} disabled={saving} aria-label="Supprimer l'opportunité" className="max-lg:h-10">
               <Trash2 className="h-4 w-4 text-tier-d" />
             </Button>
             <div className="flex gap-2">
               <Dialog.Close asChild>
-                <Button variant="ghost">Fermer</Button>
+                <Button variant="ghost" className="max-lg:h-10">Fermer</Button>
               </Dialog.Close>
-              <Button onClick={save} disabled={!dirty || !mrrValid || saving}>
+              <Button onClick={save} disabled={!dirty || !mrrValid || saving} className="max-lg:h-10">
                 {saving ? "Enregistrement…" : "Enregistrer"}
               </Button>
             </div>
